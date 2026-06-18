@@ -54,7 +54,7 @@ Communication :
 
 ---
 
-## Étape 4 — Microservice 2 : notification-service
+## Étape 4 — Microservice 2 : notification-service ✅
 
 | Élément | Détail |
 |---------|--------|
@@ -66,6 +66,12 @@ Communication :
 **Communication** :
 1. **Synchrone** : `POST /api/notifications/sync` (appelé par Feign)
 2. **Asynchrone** : Consomme la queue RabbitMQ `book.events`
+
+> Documentation détaillée : [docs/ETAPE-4-NOTIFICATION-SERVICE.md](docs/ETAPE-4-NOTIFICATION-SERVICE.md)
+
+**Vérification rapide** :
+- Health : http://localhost:3000/api/notifications/health
+- Eureka : `NOTIFICATION-SERVICE` visible sur http://localhost:8761
 
 ---
 

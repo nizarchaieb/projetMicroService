@@ -54,3 +54,5 @@
 - `book-service/.../NotificationClient.java` — Feign GET + POST
 - `book-service/.../BookService.java` — 5 scénarios sync + 4 async
 - `notification-service/src/index.js` — endpoint stats utilisateur
+
+> Voir aussi [Étape 4 — notification-service](ETAPE-4-NOTIFICATION-SERVICE.md) pour le détail du microservice Node.js.

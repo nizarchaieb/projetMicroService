@@ -191,7 +191,8 @@ projetApplicationWebDest/
 ├── README.md                   # Ce fichier
 ├── docs/
 │   ├── ETAPE-1-SECURITE.md
-│   └── ETAPE-2-COMMUNICATION.md
+│   ├── ETAPE-2-COMMUNICATION.md
+│   └── ETAPE-4-NOTIFICATION-SERVICE.md
 ├── eureka-server/              # Découverte de services
 ├── config-server/              # Configuration centralisée
 ├── api-gateway/                # Gateway + JWT
@@ -207,4 +208,5 @@ projetApplicationWebDest/
 
 - [Étape 1 — Sécurité](docs/ETAPE-1-SECURITE.md)
 - [Étape 2 — Communication](docs/ETAPE-2-COMMUNICATION.md)
+- [Étape 4 — Notification-service](docs/ETAPE-4-NOTIFICATION-SERVICE.md)
 - [Guide développement](GUIDE.md)
