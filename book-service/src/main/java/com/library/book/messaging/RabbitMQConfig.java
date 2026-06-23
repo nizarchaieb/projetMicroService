@@ -36,7 +36,9 @@ public class RabbitMQConfig {
         }
 
         public void publish(BookEvent event) {
-            rabbitTemplate.convertAndSend(BOOK_EVENTS_QUEUE, event);
+                // log before publishing to help troubleshooting visibility in RabbitMQ management
+                System.out.println("[RabbitMQ Publisher] Publishing event to queue '" + BOOK_EVENTS_QUEUE + "': " + event);
+                rabbitTemplate.convertAndSend(BOOK_EVENTS_QUEUE, event);
         }
     }
 }

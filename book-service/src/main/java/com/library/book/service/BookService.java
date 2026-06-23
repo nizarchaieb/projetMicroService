@@ -41,29 +41,32 @@ public class BookService {
 
     public Book create(Book book) {
         Book saved = bookRepository.save(book);
-
-        // SYNC 3 : notification immédiate à l'admin lors de la création
+        // default create: send sync notification via Feign
         notificationClient.sendSyncNotification(new NotificationRequest(
-                "BOOK_CREATED_SYNC",
-                "Livre enregistré dans le catalogue: " + saved.getTitle(),
-                "admin",
-                saved.getId()
-        ));
-
-        // ASYNC : événement catalogue mis à jour
-        eventPublisher.publish(new BookEvent(
-                "BOOK_CREATED",
-                saved.getId(),
-                saved.getTitle(),
-                null,
-                "Nouveau livre ajouté: " + saved.getTitle()
+            "BOOK_CREATED_SYNC",
+            "Livre enregistré dans le catalogue: " + saved.getTitle(),
+            "admin",
+            saved.getId()
         ));
         return saved;
     }
 
+        // Admin create -> async only
+        public Book createAsync(Book book) {
+        Book saved = bookRepository.save(book);
+        eventPublisher.publish(new BookEvent(
+            "BOOK_CREATED",
+            saved.getId(),
+            saved.getTitle(),
+            null,
+            "Nouveau livre ajouté: " + saved.getTitle()
+        ));
+        return saved;
+        }
+
     @Transactional
-    public Book borrow(Long id, String userId) {
-        // SYNC 2 : vérifier l'historique utilisateur avant emprunt (Feign GET)
+    public Book borrowSync(Long id, String userId) {
+        // SYNC only: vérifier l'historique utilisateur via Feign
         var stats = notificationClient.getUserStats(userId);
         if (stats.count() >= maxBorrowsPerUser) {
             throw new RuntimeException("Limite d'emprunts atteinte pour " + userId
@@ -78,7 +81,7 @@ public class BookService {
         book.setBorrowedBy(userId);
         Book saved = bookRepository.save(book);
 
-        // SYNC 1 : confirmation d'emprunt immédiate
+        // SYNC only: confirmation d'emprunt immédiate via Feign
         notificationClient.sendSyncNotification(new NotificationRequest(
                 "BORROW_SYNC",
                 "Emprunt confirmé pour: " + saved.getTitle(),
@@ -86,7 +89,18 @@ public class BookService {
                 saved.getId()
         ));
 
-        // ASYNC : événement emprunt
+        return saved;
+    }
+
+    @Transactional
+    public Book borrowAsync(Long id, String userId) {
+        Book book = findById(id);
+        if (!book.isAvailable()) {
+            throw new RuntimeException("Livre déjà emprunté");
+        }
+        book.setAvailable(false);
+        book.setBorrowedBy(userId);
+        Book saved = bookRepository.save(book);
         eventPublisher.publish(new BookEvent(
                 "BOOK_BORROWED",
                 saved.getId(),
@@ -94,19 +108,18 @@ public class BookService {
                 userId,
                 "Le livre '" + saved.getTitle() + "' a été emprunté par " + userId
         ));
-
         return saved;
     }
 
     @Transactional
-    public Book returnBook(Long id) {
+    public Book returnSync(Long id) {
         Book book = findById(id);
         String previousBorrower = book.getBorrowedBy();
         book.setAvailable(true);
         book.setBorrowedBy(null);
         Book saved = bookRepository.save(book);
 
-        // SYNC 4 : accusé de retour immédiat
+        // SYNC only: accusé de retour immédiat
         if (previousBorrower != null) {
             notificationClient.sendSyncNotification(new NotificationRequest(
                     "RETURN_SYNC",
@@ -115,8 +128,16 @@ public class BookService {
                     saved.getId()
             ));
         }
+        return saved;
+    }
 
-        // ASYNC : événement retour
+    @Transactional
+    public Book returnAsync(Long id) {
+        Book book = findById(id);
+        String previousBorrower = book.getBorrowedBy();
+        book.setAvailable(true);
+        book.setBorrowedBy(null);
+        Book saved = bookRepository.save(book);
         eventPublisher.publish(new BookEvent(
                 "BOOK_RETURNED",
                 saved.getId(),
@@ -124,30 +145,66 @@ public class BookService {
                 previousBorrower,
                 "Le livre '" + saved.getTitle() + "' a été retourné"
         ));
-
         return saved;
     }
 
+    /**
+     * Allow ADMIN to set availability without performing a borrow action.
+     */
+    public Book setAvailability(Long id, boolean available) {
+        Book book = findById(id);
+        book.setAvailable(available);
+        if (available) {
+            // clear borrower when marking available
+            book.setBorrowedBy(null);
+        }
+        Book saved = bookRepository.save(book);
+
+        // default: notify via sync
+        notificationClient.sendSyncNotification(new NotificationRequest(
+            "AVAILABILITY_UPDATED_SYNC",
+            "Disponibilité modifiée pour: " + saved.getTitle() + " -> " + (available ? "available" : "unavailable"),
+            "admin",
+            saved.getId()
+        ));
+        return saved;
+    }
+
+        // Admin: set availability using async only
+        public Book setAvailabilityAsync(Long id, boolean available) {
+        Book saved = setAvailability(id, available);
+        eventPublisher.publish(new BookEvent(
+            "BOOK_AVAILABILITY_CHANGED",
+            saved.getId(),
+            saved.getTitle(),
+            null,
+            "Disponibilité: " + (available ? "available" : "unavailable")
+        ));
+        return saved;
+        }
+
     public void delete(Long id) {
         Book book = findById(id);
-
-        // SYNC 5 : alerte suppression immédiate
+        // default delete: send sync notification
         notificationClient.sendSyncNotification(new NotificationRequest(
-                "BOOK_DELETED_SYNC",
-                "Livre retiré du catalogue: " + book.getTitle(),
-                "admin",
-                book.getId()
+            "BOOK_DELETED_SYNC",
+            "Livre retiré du catalogue: " + book.getTitle(),
+            "admin",
+            book.getId()
         ));
-
         bookRepository.deleteById(id);
-
-        // ASYNC : événement suppression
-        eventPublisher.publish(new BookEvent(
-                "BOOK_DELETED",
-                book.getId(),
-                book.getTitle(),
-                "admin",
-                "Le livre '" + book.getTitle() + "' a été supprimé du catalogue"
-        ));
     }
+
+        // Admin delete -> async only
+        public void deleteAsync(Long id) {
+        Book book = findById(id);
+        bookRepository.deleteById(id);
+        eventPublisher.publish(new BookEvent(
+            "BOOK_DELETED",
+            book.getId(),
+            book.getTitle(),
+            "admin",
+            "Le livre '" + book.getTitle() + "' a été supprimé du catalogue"
+        ));
+        }
 }

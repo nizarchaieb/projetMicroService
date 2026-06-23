@@ -34,8 +34,14 @@ export const booksApi = {
     body: JSON.stringify(book)
   }),
   delete: (id) => apiFetch(`/api/books/${id}`, { method: 'DELETE' })
+  ,
+  setAvailability: (id, available) => apiFetch(`/api/books/${id}/availability`, { method: 'PATCH', body: JSON.stringify({ available }) })
 };
 
 export const notificationsApi = {
   getAll: () => apiFetch('/api/notifications')
+  ,
+  delete: (id) => apiFetch(`/api/notifications/${id}`, { method: 'DELETE' })
+  ,
+  deleteAll: () => apiFetch('/api/notifications', { method: 'DELETE' })
 };

@@ -54,6 +54,30 @@ app.get('/api/notifications/health', (req, res) => {
   res.json({ status: 'UP', service: 'notification-service' });
 });
 
+// DELETE single notification by id
+app.delete('/api/notifications/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const result = await Notification.findByIdAndDelete(id);
+    if (!result) return res.status(404).json({ error: 'Notification not found' });
+    console.log('[DELETE] Notification supprimée:', id);
+    res.status(204).end();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// DELETE all notifications
+app.delete('/api/notifications', async (req, res) => {
+  try {
+    const result = await Notification.deleteMany({});
+    console.log('[DELETE ALL] Notifications supprimées:', result.deletedCount);
+    res.status(204).end();
+  } catch (err) {
+    res.status(500).json({ error: err.message });
+  }
+});
+
 async function start() {
   const mongoUri = process.env.MONGODB_URI || 'mongodb://localhost:27017/notifications';
   const rabbitUrl = process.env.RABBITMQ_URL || 'amqp://guest:guest@localhost:5672';

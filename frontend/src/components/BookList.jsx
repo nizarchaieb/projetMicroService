@@ -20,6 +20,19 @@ export default function BookList({ books, onRefresh }) {
     }
   };
 
+  const handleSetAvailability = async (id, available) => {
+    setLoading(id);
+    setError(null);
+    try {
+      await booksApi.setAvailability(id, available);
+      onRefresh();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setLoading(null);
+    }
+  };
+
   const handleReturn = async (id) => {
     setLoading(id);
     setError(null);
@@ -62,12 +75,16 @@ export default function BookList({ books, onRefresh }) {
             </span>
             <div className="actions">
               {book.available ? (
-                <button
-                  disabled={loading === book.id}
-                  onClick={() => handleBorrow(book.id)}
-                >
-                  {loading === book.id ? '...' : 'Emprunter'}
-                </button>
+                !admin ? (
+                  <button
+                    disabled={loading === book.id}
+                    onClick={() => handleBorrow(book.id)}
+                  >
+                    {loading === book.id ? '...' : 'Emprunter'}
+                  </button>
+                ) : (
+                  <span className="info">(Admin ne peut pas emprunter)</span>
+                )
               ) : (
                 <button
                   className="secondary"
@@ -75,6 +92,15 @@ export default function BookList({ books, onRefresh }) {
                   onClick={() => handleReturn(book.id)}
                 >
                   {loading === book.id ? '...' : 'Retourner'}
+                </button>
+              )}
+              {admin && (
+                <button
+                  className="secondary"
+                  disabled={loading === book.id}
+                  onClick={() => handleSetAvailability(book.id, !book.available)}
+                >
+                  {loading === book.id ? '...' : (book.available ? 'Marquer non disponible' : 'Marquer disponible')}
                 </button>
               )}
               {admin && (

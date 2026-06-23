@@ -66,7 +66,7 @@ function App() {
       <main>
         {isAdmin() && <AddBookForm onRefresh={loadData} />}
         <BookList books={books} onRefresh={loadData} />
-        <NotificationList notifications={notifications} />
+        <NotificationList notifications={notifications} onRefresh={loadData} />
       </main>
 
       <footer>
